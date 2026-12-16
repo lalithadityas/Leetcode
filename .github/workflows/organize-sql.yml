@@ -1,0 +1,37 @@
+name: Organize SQL into SQL Folder
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '*/*.sql'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  move-sql:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Move root SQL folders into SQL/
+        run: |
+          mkdir -p SQL
+          for sql_file in */*.sql; do
+            [ -e "$sql_file" ] || continue
+            dir=$(dirname "$sql_file")
+            if [ "$dir" != "SQL" ]; then
+              rm -rf "SQL/$dir"
+              git mv "$dir" "SQL/$dir"
+            fi
+          done
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git diff --staged --quiet || git commit -m "Move SQL problems into SQL/ [skip ci]"
+          git push
